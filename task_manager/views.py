@@ -15,32 +15,44 @@ class CustomPagination(PageNumberPagination):
 
 
 class TaskAPI(APIView):
+    permission_classes = [permissions.AllowAny]
     def get(self,request):
         task_query =Task.objects.all()
         paginator = CustomPagination()
         paginated_users = paginator.paginate_queryset(task_query, request)
         serializer = TaskSerializer(paginated_users,many=True)
-        return Response(paginator.get_paginated_response(serializers.data), status=status.HTTP_200_OK)
+        # paginator.get_paginated_response already returns a Response-like paginated dict,
+        # so return its data with the appropriate status
+        return paginator.get_paginated_response(serializer.data)
 
 class CreateTask(APIView):
+    permission_classes = [permissions.AllowAny]
     def post(self,request):
         payload =request.data
-        serializer = TaskSerializer(data =payload,many=True)
+        # Expect a single task object to be created
+        serializer = TaskSerializer(data=payload)
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         serializer.save()
         return Response(serializer.data, status=status.HTTP_201_CREATED)
     
 class TaskUpdatedAPI(APIView):
+    permission_classes = [permissions.AllowAny]
     def put(self,request,task_id):
         payload = request.data
-        task_query = Task.objects.get(id=task_id)
-        serializer= TaskSerializer(task_query,data=payload,many=True,partial=True)
-        if not serializers.is_valid():
-            serializers.save()        
-        return Response({"updated_data":serializer.data},status=status.HTTP_200_OK)
+        try:
+            task_query = Task.objects.get(id=task_id)
+        except Task.DoesNotExist:
+            return Response({"error": f"Task with this id : {task_id} not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = TaskSerializer(task_query, data=payload, partial=True)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        serializer.save()
+        return Response({"updated_data": serializer.data}, status=status.HTTP_200_OK)
 
 class DeleteTaskAPI(APIView):    
+    permission_classes = [permissions.AllowAny]
     def delete(self,request,task_id):
         try:
             task_query = Task.objects.get(id = task_id)
@@ -58,11 +70,12 @@ class DeleteTaskAPI(APIView):
             )    
 
 class GetTaskByID(APIView):
+    permission_classes = [permissions.AllowAny]
     def get(self,request,task_id):
         try:
             task_query = Task.objects.get(id=task_id)
-            serializers =TaskSerializer(task_query)
-            return Response(serializers.data,status=status.HTTP_200_OK)
+            serializer = TaskSerializer(task_query)
+            return Response(serializer.data,status=status.HTTP_200_OK)
         except Task.DoesNotExist:
             return Response(
                 {"error": f"Task with this id : {task_id} not found"},
@@ -70,6 +83,7 @@ class GetTaskByID(APIView):
             )
         
 class TaskFilterByStatus(APIView):
+    permission_classes = [permissions.AllowAny]
     def get(self,request):
         status_filter = request.query_params.get('status', None)
 

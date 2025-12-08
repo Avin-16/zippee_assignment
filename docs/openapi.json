@@ -1,0 +1,189 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Zippee Assignment API",
+    "version": "1.0.0",
+    "description": "API for user management and task tracking used in the Zippee assignment.",
+    "contact": {
+      "name": "Project Maintainer",
+      "email": "maintainer@example.com"
+    }
+  },
+  "servers": [
+    { "url": "http://localhost:8000", "description": "Local development server" }
+  ],
+  "tags": [
+    { "name": "Tasks", "description": "Operations related to task management" },
+    { "name": "Users", "description": "User registration and authentication" }
+  ],
+  "paths": {
+    "/task_manager/all_task/": {
+      "get": {
+        "tags": ["Tasks"],
+        "summary": "List tasks (paginated)",
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer" } },
+          { "name": "page_size", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "A paginated list of tasks",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "example": {
+                    "value": {
+                      "count": 1,
+                      "next": null,
+                      "previous": null,
+                      "results": [
+                        {
+                          "id": "5a1f6e2a-0000-0000-0000-000000000000",
+                          "title": "Initial Task",
+                          "description": "Initial description",
+                          "is_completed": false,
+                          "status": "pending",
+                          "created_at": "2025-12-08T12:00:00Z",
+                          "updated_at": "2025-12-08T12:00:00Z"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/task_manager/create_task/": {
+      "post": {
+        "tags": ["Tasks"],
+        "summary": "Create a new task",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/TaskCreate"},
+              "examples": {
+                "newTask": {
+                  "value": {
+                    "title": "New Task",
+                    "description": "Do the thing",
+                    "is_completed": false,
+                    "status": "pending"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Task created",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "5a1f6e2a-0000-0000-0000-000000000001",
+                  "title": "New Task",
+                  "description": "Do the thing",
+                  "is_completed": false,
+                  "status": "pending",
+                  "created_at": "2025-12-08T12:34:00Z",
+                  "updated_at": "2025-12:34:00Z"
+                }
+              }
+            }
+          },
+          "400": { "description": "Validation error" }
+        }
+      }
+    },
+    "/task_manager/get_task/{task_id}/": {
+      "get": {
+        "tags": ["Tasks"],
+        "summary": "Get a task by ID",
+        "parameters": [
+          { "name": "task_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Task object",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Task" } } }
+          },
+          "404": { "description": "Task not found" }
+        }
+      }
+    },
+    "/task_manager/update_task/{task_id}/": {
+      "put": {
+        "tags": ["Tasks"],
+        "summary": "Update a task (partial allowed)",
+        "parameters": [
+          { "name": "task_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/TaskUpdate" },
+              "examples": {
+                "partialUpdate": { "value": { "title": "Updated Title", "status": "in_progress" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated task",
+            "content": { "application/json": { "schema": { "type": "object" } } }
+          },
+          "400": { "description": "Validation error" },
+          "404": { "description": "Task not found" }
+        }
+      }
+    },
+    "/task_manager/delete_task/{task_id}/": {
+      "delete": {
+        "tags": ["Tasks"],
+        "summary": "Delete a task",
+        "parameters": [
+          { "name": "task_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deletion confirmation",
+            "content": { "application/json": { "example": { "response": "Task Deleted", "deleted_data": {} } } }
+          },
+          "404": { "description": "Task not found" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Task": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "is_completed": { "type": "boolean" },
+          "status": { "type": "string", "enum": ["completed", "pending", "in_progress"] },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "TaskCreate": {
+        "type": "object",
+        "required": ["title"],
+        "properties": {
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "is_completed": { "type": "boolean" },
+          "status": { "type": "string", "enum": ["completed", "pending", "in_progress"] }
+        }
+      },
+      "TaskUpdate": { "$ref": "#/components/schemas/TaskCreate" }
+    }
+  }
+}
